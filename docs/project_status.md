@@ -23,6 +23,49 @@ The original README includes cloud infrastructure, an API, orchestration, and pr
 | Scheduling and monitoring | No | Manual runner scripts only |
 | AWS and prediction | No | Planned scope only |
 
+## Numbered milestone tracker
+
+Use the hundreds digit for the main milestone: `101` onward belongs to Milestone 1; `201` onward belongs to Milestone 2, and so on. IDs remain stable as work progresses. “Built” records existing implementation; final operational acceptance still requires the tests and fresh runs below. Fixes to existing components have their own IDs rather than erasing completed work.
+
+**Current position: Milestone 1, task 110 is next. We have not reached Milestone 2 / 201.** This tracker establishes the numbering; implementation of task 110 has not started.
+
+| ID | Deliverable | Status |
+| --- | --- | --- |
+| 101 | Repository structure, configuration template, and local data layers | Built |
+| 102 | Static GTFS download and ZIP extraction | Built |
+| 103 | Static transformation into four silver CSV tables | Built; identifier fixes tracked under 111 |
+| 104 | Static PostgreSQL schema and transactional loading | Built; populated warehouse verified; fixes under 111 |
+| 105 | Realtime vehicle-position download and raw protobuf storage | Built; current feed access pending 116 |
+| 106 | Realtime parsing and silver CSV output | Built; optional-field fixes tracked under 112 |
+| 107 | Static and vehicle-position analytics SQL | Built; fresh result verification pending 116 |
+| 108 | Warehouse validation runner | Verified: 13 existing checks pass |
+| 109 | Baseline assessment, roadmap, and documentation correction | Complete; DDL comma fixed and scratch-tested |
+| 110 | Preserve existing data while migrating realtime observation constraints; prove duplicate-safe loading | Next; current database blocker |
+| 111 | Preserve text IDs and correctly load nullable values | Todo |
+| 112 | Correct optional realtime fields and explicit empty/invalid-feed handling | Todo |
+| 113 | Define and implement UTC storage, freshness rules, and historical/current SQL semantics | Todo |
+| 114 | Automated unit and PostgreSQL integration tests, including rollback and reruns | Todo; add focused tests alongside 110–113 |
+| 115 | Reproducible dependency/setup process and CI | Todo |
+| 116 | Fresh end-to-end runs, repeated snapshot loading, validation, and analytics evidence | Todo |
+| 117 | Final Milestone 1 documentation/Git review and acceptance | Todo |
+| 201 | Verify trip-update source, access, licensing, and attribution | Todo |
+| 202 | Ingest and store trip/stop updates with lineage and observation keys | Todo |
+| 203 | Load service calendars, timezone information, and versioned static schedules | Todo |
+| 204 | Match updates to service-day schedules and handle exceptions/unmatched data | Todo |
+| 205 | Define delay estimates versus observed arrival evidence | Todo |
+| 206 | Define on-time thresholds, coverage, and minimum sample sizes | Todo |
+| 207 | Implement and verify reliability SQL; document results and close Milestone 2 | Todo |
+| 301 | Build the reliability dashboard; add API if required | Todo |
+| 302 | Add scheduling, retries, logs, run history, and alerts | Todo |
+| 303 | Containerized setup and deployment/recovery runbook | Todo |
+| 304 | Screenshots, findings, reproducible demo, and Milestone 3 acceptance | Todo |
+| 401 | Define cloud need, architecture, cost limits, and retention | Optional |
+| 402 | Collect sufficient historical delay observations for prediction | Optional |
+| 403 | Train/evaluate a baseline and model using chronological splits | Optional |
+| 404 | Add managed training/deployment if justified; document extension acceptance | Optional |
+
+Each completed task records its change, verification, and relevant documentation in Git. A main milestone closes only when its acceptance criteria below are met. Milestones 1–3 define the initial portfolio product; Milestone 4 is optional.
+
 ## Evidence collected
 
 - GitHub fetch succeeded; `main` matched `origin/main` (zero ahead/behind). Working tree was clean before this assessment.
@@ -95,4 +138,4 @@ Complete this before expanding the feature set.
 
 Use one small branch per deliverable, with a focused commit and recorded validation. Keep this checklist current as acceptance criteria are met. Update README/setup instructions and the data model in the same changes that alter behavior or schema. Record database migrations in version control; Git commits alone do not update an existing database. Push completed branches and keep CI green before merging.
 
-The first implementation deliverable is **the realtime schema migration plus a PostgreSQL rerun test**, followed by identifier/null and protobuf parsing fixes. Avoid running the existing destructive DDL scripts against the current warehouse.
+The first implementation deliverable is **110: the realtime schema migration plus a PostgreSQL rerun test**, followed by identifier/null and protobuf parsing fixes. Avoid running the existing destructive DDL scripts against the current warehouse.
