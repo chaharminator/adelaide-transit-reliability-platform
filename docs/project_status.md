@@ -4,7 +4,7 @@ Assessment date: 2026-12-21. Baseline commit: `f9dafe5`.
 
 ## Completion assessment
 
-**Current stage: functional local warehouse prototype, not yet a reliability or delay-prediction product.** Static ETL, vehicle-position ETL, SQL analytics, and warehouse validation exist. The foundation is substantial, but realtime loading has a schema blocker and a fresh end-to-end run has not been demonstrated in this assessment.
+**Current stage: functional local warehouse prototype, not yet a reliability or delay-prediction product.** Static ETL, vehicle-position ETL, SQL analytics, and warehouse validation exist. The baseline schema blocker was resolved by task 110: the local warehouse now has the required observation uniqueness constraint, with all 229 observations preserved. A fresh end-to-end run is still pending task 116.
 
 The original README includes cloud infrastructure, an API, orchestration, and prediction without acceptance criteria. A single completion percentage would imply a fixed scope that does not exist. Use the milestones below: the local foundation is partly verified; the core reliability product and operational delivery remain open.
 
@@ -13,10 +13,10 @@ The original README includes cloud infrastructure, an API, orchestration, and pr
 | Static ingestion, extraction, transformation | Yes | Existing bronze/silver files; fresh download and full run pending |
 | Static PostgreSQL loading | Yes | Four populated tables; identifier/null handling needs correction |
 | Vehicle-position ingestion and transformation | Yes | Parser fixture exercised; optional field handling is incorrect |
-| Realtime PostgreSQL loading | Code exists, currently blocked locally | Missing observation uniqueness constraint required by `ON CONFLICT` |
+| Realtime PostgreSQL loading | Implemented; task 110 schema blocker resolved | Constraint installed locally; actual loader rerun verified in an isolated test schema; fresh feed run pending |
 | Warehouse validation | Yes | All 13 existing checks pass on stored data |
 | Static and vehicle SQL analytics | Yes | Queries reviewed; result/report verification pending |
-| Automated tests and CI | No | No committed test suite or workflow found |
+| Automated tests and CI | Partial | Eight PostgreSQL integration tests added in task 110; broader tests and CI remain tasks 114–115 |
 | Reproducible setup | Partial | Local environment works; dependencies unpinned, no package metadata or container setup |
 | Delay ingestion and reliability metrics | No | Trip updates, stop updates, calendars, and metric definitions required |
 | Dashboard/API | No | No serving or presentation layer found |
@@ -27,7 +27,7 @@ The original README includes cloud infrastructure, an API, orchestration, and pr
 
 Use the hundreds digit for the main milestone: `101` onward belongs to Milestone 1; `201` onward belongs to Milestone 2, and so on. IDs remain stable as work progresses. “Built” records existing implementation; final operational acceptance still requires the tests and fresh runs below. Fixes to existing components have their own IDs rather than erasing completed work.
 
-**Current position: Milestone 1, task 110 is next. We have not reached Milestone 2 / 201.** This tracker establishes the numbering; implementation of task 110 has not started.
+**Current position: Milestone 1, task 110 complete; task 111 is next. We have not reached Milestone 2 / 201.** See [migration instructions and execution evidence](migrations.md).
 
 | ID | Deliverable | Status |
 | --- | --- | --- |
@@ -40,8 +40,8 @@ Use the hundreds digit for the main milestone: `101` onward belongs to Milestone
 | 107 | Static and vehicle-position analytics SQL | Built; fresh result verification pending 116 |
 | 108 | Warehouse validation runner | Verified: 13 existing checks pass |
 | 109 | Baseline assessment, roadmap, and documentation correction | Complete; DDL comma fixed and scratch-tested |
-| 110 | Preserve existing data while migrating realtime observation constraints; prove duplicate-safe loading | Next; current database blocker |
-| 111 | Preserve text IDs and correctly load nullable values | Todo |
+| 110 | Preserve existing data while migrating realtime observation constraints; prove duplicate-safe loading | Complete: migration applied, 229 observations preserved, eight integration tests pass |
+| 111 | Preserve text IDs and correctly load nullable values | Next |
 | 112 | Correct optional realtime fields and explicit empty/invalid-feed handling | Todo |
 | 113 | Define and implement UTC storage, freshness rules, and historical/current SQL semantics | Todo |
 | 114 | Automated unit and PostgreSQL integration tests, including rollback and reruns | Todo; add focused tests alongside 110–113 |
@@ -93,12 +93,12 @@ Each completed task records its change, verification, and relevant documentation
 
 Complete this before expanding the feature set.
 
-- [ ] Add a migration that checks existing observation keys and adds `uq_vehicle_timestamp` without dropping the table. Define handling for duplicates/null keys before applying it; do not silently delete observations.
+- [x] **110:** Add a migration that checks existing observation keys and adds `uq_vehicle_timestamp` without dropping the table. Define handling for duplicates/null keys before applying it; do not silently delete observations.
 - [ ] Preserve text identifiers and labels through every CSV read, including both loaders; normalize pandas missing values to SQL `NULL` and preserve nullable integer fields.
 - [ ] Parse optional protobuf fields with field-presence checks; missing speed/bearing must remain null. Handle absent positions, timestamps, and empty feeds explicitly.
 - [ ] Define explicit UTC storage and source freshness rules; distinguish historical activity from current vehicle state in SQL results.
 - [ ] Add unit tests for identifier preservation, nullable values, omitted protobuf fields, and malformed/empty input.
-- [ ] Add PostgreSQL integration tests for initial schema setup, migration, rollback, and loading the same realtime snapshot twice with unchanged observation count.
+- [x] **110:** Add PostgreSQL integration tests for initial schema setup, migration, rollback, and loading the same realtime snapshot twice with unchanged observation count. Broader pipeline testing remains under 114.
 - [ ] Provide a reproducible dependency/setup process and CI that runs tests against PostgreSQL. Keep credentials and generated data outside Git.
 - [ ] Verify current feed access, then run static ingestion → extraction → silver → warehouse, realtime ingestion → silver → warehouse twice, and warehouse validation. Record timestamps and counts.
 
@@ -138,4 +138,4 @@ Complete this before expanding the feature set.
 
 Use one small branch per deliverable, with a focused commit and recorded validation. Keep this checklist current as acceptance criteria are met. Update README/setup instructions and the data model in the same changes that alter behavior or schema. Record database migrations in version control; Git commits alone do not update an existing database. Push completed branches and keep CI green before merging.
 
-The first implementation deliverable is **110: the realtime schema migration plus a PostgreSQL rerun test**, followed by identifier/null and protobuf parsing fixes. Avoid running the existing destructive DDL scripts against the current warehouse.
+Task **110 is complete**: the realtime schema migration and PostgreSQL rerun tests are implemented and the local migration is applied. Next is **111: identifier/null handling**, followed by **112: protobuf parsing fixes**. Avoid running the existing destructive DDL scripts against the current warehouse.

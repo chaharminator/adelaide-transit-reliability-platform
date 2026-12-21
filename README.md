@@ -33,7 +33,7 @@ Future stages will extend the project with AWS S3, AWS Glue, Amazon Athena, Dock
 
 ## Current Project Status
 
-**Assessment (2026-12-21):** the local static and vehicle-position warehouse foundation is implemented. All 13 existing warehouse checks pass against stored data. Realtime observations are from 2026-09-20; a fresh end-to-end run is still required. The local realtime table is missing the unique constraint required by the loader, so realtime loading is currently blocked until a migration is applied.
+**Assessment (2026-12-21):** the local static and vehicle-position warehouse foundation is implemented. All 13 existing warehouse checks pass against stored data. Realtime observations are from 2026-09-20; a fresh end-to-end run is still required. Task 110 subsequently installed and verified the required realtime uniqueness constraint in the local warehouse, preserving all 229 observations. Existing clones/databases should follow the [migration instructions](docs/migrations.md).
 
 Delay calculation, reliability metrics, and prediction are not implemented. See the [assessment and prioritized roadmap](docs/project_status.md) for verified evidence, blockers, and milestone acceptance criteria.
 
@@ -318,7 +318,7 @@ cp .env.example .env
 export PYTHONPATH=src
 ```
 
-Edit `.env` with your PostgreSQL connection settings, create the configured database, and initialize the tables before loading. The SQL files in `sql/ddl/` **drop existing tables and their contents**. Use them only for an empty/disposable database; they are not migrations. Existing databases need a separate migration to install `uq_vehicle_timestamp` without losing observations.
+Edit `.env` with your PostgreSQL connection settings, create the configured database, and initialize the tables before loading. The SQL files in `sql/ddl/` **drop existing tables and their contents**. Use them only for an empty/disposable database; they are not migrations. For an existing database, run `PYTHONPATH=src python scripts/run_migrations.py` to install or verify `uq_vehicle_timestamp` without losing observations; see [migrations and tests](docs/migrations.md).
 
 For a new empty database, run both DDL files through your PostgreSQL client with error stopping enabled. For example, after replacing the database/user with your configured values:
 
@@ -454,6 +454,7 @@ Future stages of the project will add:
 
 ## Documentation
 
+* [Warehouse Migrations and Tests](docs/migrations.md)
 * [Project Assessment and Roadmap](docs/project_status.md)
 * [Data Sources](docs/data_sources.md)
 * [Data Model](docs/data_model.md)
