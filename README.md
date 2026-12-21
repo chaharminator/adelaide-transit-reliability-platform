@@ -33,6 +33,11 @@ Future stages will extend the project with AWS S3, AWS Glue, Amazon Athena, Dock
 
 ## Current Project Status
 
+**Assessment (2026-12-21):** the local static and vehicle-position warehouse foundation is implemented. All 13 existing warehouse checks pass against stored data. Realtime observations are from 2026-09-20; a fresh end-to-end run is still required. The local realtime table is missing the unique constraint required by the loader, so realtime loading is currently blocked until a migration is applied.
+
+Delay calculation, reliability metrics, and prediction are not implemented. See the [assessment and prioritized roadmap](docs/project_status.md) for verified evidence, blockers, and milestone acceptance criteria.
+
+
 The project currently supports two local data pipelines:
 
 1. Static GTFS schedule pipeline
@@ -54,6 +59,9 @@ The project currently supports two local data pipelines:
 * Data source documentation
 * Data model documentation
 * Static schedule analytics SQL queries
+* Realtime vehicle-position analytics SQL
+* Warehouse validation runner (13 checks)
+* Realtime duplicate-handling code (requires the database constraint; see roadmap)
 
 ### Current PostgreSQL Tables
 
@@ -150,7 +158,7 @@ Planned stack:
 ## Project Structure
 
 ```text
-adelaide-transit-analytics/
+adelaide-transit-reliability-platform/
 │
 ├── data/
 │   ├── raw/
@@ -300,7 +308,31 @@ The table also includes:
 
 ## Running the Pipelines Locally
 
-Before running the pipelines, set the Python path:
+Run commands from the repository root. On macOS/Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+export PYTHONPATH=src
+```
+
+Edit `.env` with your PostgreSQL connection settings, create the configured database, and initialize the tables before loading. The SQL files in `sql/ddl/` **drop existing tables and their contents**. Use them only for an empty/disposable database; they are not migrations. Existing databases need a separate migration to install `uq_vehicle_timestamp` without losing observations.
+
+For a new empty database, run both DDL files through your PostgreSQL client with error stopping enabled. For example, after replacing the database/user with your configured values:
+
+```bash
+psql -h localhost -U postgres -d adelaide_transit_db -v ON_ERROR_STOP=1 -f sql/ddl/create_gtfs_tables.sql
+psql -h localhost -U postgres -d adelaide_transit_db -v ON_ERROR_STOP=1 -f sql/ddl/create_realtime_tables.sql
+python scripts/run_static_pipeline.py
+python scripts/run_realtime_vehicle_positions_pipeline.py
+python scripts/run_validation.py
+```
+
+The static pipeline replaces the four static warehouse tables in a transaction. Realtime loading appends observations and skips existing `(vehicle_id, vehicle_timestamp)` keys when the required constraint is installed. Validation requires all five tables to contain data.
+
+On Windows PowerShell, activate the environment and set the Python path:
 
 ```powershell
 $env:PYTHONPATH="src"
@@ -409,7 +441,7 @@ Future stages of the project will add:
 * Delay event table
 * Route reliability metrics
 * Stop-level delay metrics
-* Data quality validation checks
+* Extended validation (freshness, required identifiers, timestamps, and static coordinates)
 * Dockerized pipeline environment
 * FastAPI endpoints for reliability insights
 * AWS S3 raw and silver data storage
@@ -422,6 +454,7 @@ Future stages of the project will add:
 
 ## Documentation
 
+* [Project Assessment and Roadmap](docs/project_status.md)
 * [Data Sources](docs/data_sources.md)
 * [Data Model](docs/data_model.md)
 

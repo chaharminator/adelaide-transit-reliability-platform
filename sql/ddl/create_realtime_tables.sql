@@ -18,7 +18,7 @@ CREATE TABLE vehicle_positions (
     vehicle_datetime TIMESTAMP,
 
     ingestion_file TEXT,
-    ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uq_vehicle_timestamp UNIQUE (vehicle_id, vehicle_timestamp)
 );

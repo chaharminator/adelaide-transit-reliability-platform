@@ -1,27 +1,12 @@
-# Data Model
+# Data model
 
-## Overview
-
-This project currently models Adelaide Metri GTFS static schedule data in PostgreSQL
-
-The warehouse contains four core GTFS static tables:
-
-- routes
-- stops
-- trips
-- stop_times
-
-These tables represent the scheduled public transport network and provide the foundation for future route reliability monitoring and delay prediction.
-
-
-## Table Relationships
+The implemented PostgreSQL warehouse has four static GTFS tables and one realtime observation table. See `sql/ddl/` for the schema definitions and [project status](project_status.md) for differences between the intended schema and the existing local database.
 
 ```mermaid
 erDiagram
     ROUTES ||--o{ TRIPS : has
     TRIPS ||--o{ STOP_TIMES : contains
-    STOPS ||--o{ STOP_TIMES : appears_in
-
+    STOPS ||--o{ STOP_TIMES : serves
     ROUTES {
         text route_id PK
         text agency_id
@@ -29,14 +14,12 @@ erDiagram
         text route_long_name
         integer route_type
     }
-
     STOPS {
         text stop_id PK
         text stop_name
         numeric stop_lat
         numeric stop_lon
     }
-
     TRIPS {
         text trip_id PK
         text route_id FK
@@ -45,190 +28,57 @@ erDiagram
         integer direction_id
         text shape_id
     }
-
     STOP_TIMES {
-        text trip_id PK, FK
+        text trip_id PK,FK
         integer stop_sequence PK
+        text stop_id FK
         text arrival_time
         text departure_time
-        text stop_id FK
+    }
+    VEHICLE_POSITIONS {
+        bigint position_id PK
+        text entity_id
+        text trip_id
+        text route_id
+        text vehicle_id
+        text vehicle_label
+        numeric latitude
+        numeric longitude
+        numeric bearing
+        numeric speed
+        bigint vehicle_timestamp
+        timestamp vehicle_datetime
+        text ingestion_file
+        timestamp ingested_at
     }
 ```
-## Relationship Explanation
 
-### routes to trips
+## Grain and keys
 
-One route can have many trips.
+| Table | One row represents | Key |
+| --- | --- | --- |
+| `routes` | A route in the loaded schedule | `route_id` |
+| `stops` | A stop in the loaded schedule | `stop_id` |
+| `trips` | A trip in the loaded schedule | `trip_id` |
+| `stop_times` | A scheduled trip-stop sequence | `(trip_id, stop_sequence)` |
+| `vehicle_positions` | A vehicle observation at a source epoch timestamp | Generated `position_id`; intended unique `(vehicle_id, vehicle_timestamp)` |
 
-Example:
+`trips.route_id` references `routes`. `stop_times.trip_id` and `stop_times.stop_id` reference `trips` and `stops`. Realtime trip and route IDs are text fields without foreign keys; historical observations may refer to a different schedule snapshot after a static refresh.
 
-A route such as `H30` may operate many scheduled trips throughout the day.
+`vehicle_id` and `vehicle_timestamp` are required in the intended realtime DDL. The loader rejects missing observation keys and uses `ON CONFLICT (vehicle_id, vehicle_timestamp) DO NOTHING`. On 2026-12-21 the existing local table had only its primary-key constraint; the observation uniqueness constraint needs a migration before that loader can work.
 
-```text
-routes.route_id → trips.route_id
-```
+## Refresh and time semantics
 
-This means `routes.route_id` is the parent key and `trips.route_id` is the foreign key.
+Static loading truncates and reloads the four schedule tables in one transaction, with rollback on failure. It does not preserve schedule history. Realtime loading appends observations in a separate transaction. The silver realtime CSV is a single overwritten snapshot; raw protobuf files preserve input history.
 
-Relationship type:
+Schedule arrival and departure times remain text, including times beyond 24:00:00. Realtime source timestamps are Unix seconds and transformation creates UTC datetimes. Both database datetime columns currently use `TIMESTAMP` without timezone; migrate to an explicit timezone convention before service-day analysis.
 
-```text
-One route → many trips
-```
+## Validation and known gaps
 
----
+The validation runner checks that all five tables have rows, realtime coordinates are present and within bounds, speeds are nonnegative, static relationships have no orphans, and realtime observation keys have no duplicates (13 checks total).
 
-### trips to stop_times
+It does not yet verify freshness, missing realtime keys, static coordinate ranges, service calendars, or schema migration state. pandas currently infers identifier types, which can strip leading zeros. Optional realtime speed/bearing fields need presence-aware parsing. These issues are tracked in the [roadmap](project_status.md).
 
-One trip contains many stop time records.
+## Planned extensions
 
-Each stop time record represents when a specific trip is scheduled to arrive at or depart from a stop.
-
-```text
-trips.trip_id → stop_times.trip_id
-```
-
-This means `trips.trip_id` is the parent key and `stop_times.trip_id` is the foreign key.
-
-Relationship type:
-
-```text
-One trip → many stop time records
-```
-
----
-
-### stops to stop_times
-
-One stop can appear in many stop time records.
-
-A single stop may be served by many different trips and routes.
-
-```text
-stops.stop_id → stop_times.stop_id
-```
-
-This means `stops.stop_id` is the parent key and `stop_times.stop_id` is the foreign key.
-
-Relationship type:
-
-```text
-One stop → many stop time records
-```
-
----
-
-## Primary Keys
-
-A primary key uniquely identifies each row in a table.
-
-| Table        | Primary Key                | Reason                                             |
-| ------------ | -------------------------- | -------------------------------------------------- |
-| `routes`     | `route_id`                 | Uniquely identifies each route.                    |
-| `stops`      | `stop_id`                  | Uniquely identifies each stop.                     |
-| `trips`      | `trip_id`                  | Uniquely identifies each scheduled trip.           |
-| `stop_times` | `trip_id`, `stop_sequence` | Uniquely identifies each stop event within a trip. |
-
----
-
-## Why stop_times Uses a Composite Primary Key
-
-The `stop_times` table does not have one single natural ID column.
-
-A trip visits multiple stops, so `trip_id` alone is not unique.
-
-A stop appears in many trips, so `stop_id` alone is not unique.
-
-The combination of `trip_id` and `stop_sequence` uniquely identifies each scheduled stop event within a trip.
-
-Example:
-
-| trip_id | stop_sequence | stop_id | arrival_time |
-| ------- | ------------: | ------- | ------------ |
-| `T001`  |             1 | `S001`  | `08:00`      |
-| `T001`  |             2 | `S002`  | `08:05`      |
-| `T001`  |             3 | `S003`  | `08:10`      |
-
-This prevents duplicate stop sequence records within the same trip.
-
----
-
-## Current Use Cases
-
-The current static GTFS warehouse supports:
-
-* Route schedule analysis
-* Stop activity analysis
-* Trip-level stop sequence analysis
-* Validation of GTFS static feed structure
-* Foundation for future real-time delay comparison
-
----
-
-## Future Model Extensions
-
-Later stages of the project will add tables such as:
-
-* `vehicle_positions`
-* `trip_updates`
-* `stop_time_updates`
-* `delay_events`
-* `route_reliability_metrics`
-
-These future tables will allow the platform to compare scheduled times against real-time updates and calculate delay patterns.
-
----
-
-## Documentation Links
-
-Add this section to `README.md`:
-
-```markdown
-## Documentation
-
-- [Data Sources](docs/data_sources.md)
-- [Data Model](docs/data_model.md)
-```
-## Current Completed Pipeline
-
-The current local pipeline supports the complete GTFS static batch ETL flow:
-
-```text
-Adelaide Metro GTFS Static Feed
-        ↓
-Python ingestion
-        ↓
-Raw layer: downloaded GTFS ZIP
-        ↓
-Bronze layer: extracted GTFS text files
-        ↓
-Silver layer: cleaned GTFS CSV tables
-        ↓
-PostgreSQL warehouse
-        ↓
-Analytics SQL queries
-```
-
-### Completed Components
-
-* GTFS static feed ingestion
-* Raw, bronze, and silver local data layers
-* GTFS extraction automation
-* Static GTFS transformation using pandas
-* PostgreSQL schema for `routes`, `stops`, `trips`, and `stop_times`
-* Python loader from silver CSVs to PostgreSQL
-* Data model documentation
-* Static schedule analytics SQL queries
-
-### Current Warehouse Tables
-
-* `routes`
-* `stops`
-* `trips`
-* `stop_times`
-
-### Current Scope
-
-The current version supports schedule-based analysis only.
-
-Delay analysis will be added later using GTFS Realtime data.
+Service calendars and exceptions, versioned static feeds, trip updates, stop-time updates, and delay/reliability facts are not implemented. Prediction features require historical delay observations, service-day-aware joins, and a time-based evaluation split.
