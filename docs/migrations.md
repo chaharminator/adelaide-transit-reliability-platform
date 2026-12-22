@@ -58,4 +58,6 @@ Coverage includes preserving every existing row, repeated migrations, rejecting 
 - The synthetic loader test inserted one observation on its first run and zero on its second.
 - The documented migration runner succeeded, and all 13 warehouse validation checks passed after migration.
 
-This completes task 110's migration and rerun verification. Fresh external feed ingestion remains task 116; identifier/null handling and optional protobuf fields remain tasks 111 and 112.
+Task 110 is complete and merged. Identifier/null handling is
+implemented and tested under task 111. Optional protobuf fields
+remain task 112; fresh external feed ingestion remains task 116.

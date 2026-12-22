@@ -4,6 +4,29 @@ import pandas as pd
 BRONZE_GTFS_DIR = Path("data/bronze/gtfs_static")
 SILVER_GTFS_DIR = Path("data/silver/gtfs_static")
 
+# Identifiers and labels can look numeric but must retain their original text.
+GTFS_TEXT_COLUMN_TYPES = {
+    "route_id": "string",
+    "agency_id": "string",
+    "route_short_name": "string",
+    "route_long_name": "string",
+    "stop_id": "string",
+    "stop_name": "string",
+    "trip_id": "string",
+    "service_id": "string",
+    "trip_headsign": "string",
+    "shape_id": "string",
+    "arrival_time": "string",
+    "departure_time": "string",
+}
+
+GTFS_COLUMN_TYPES = {
+    **GTFS_TEXT_COLUMN_TYPES,
+    "route_type": "Int64",
+    "direction_id": "Int64",
+    "stop_sequence": "Int64",
+}
+
 def read_gtfs_file(file_name: str) -> pd.DataFrame:
     """Read a GTFS text file from the bronze layer"""
 
@@ -12,7 +35,12 @@ def read_gtfs_file(file_name: str) -> pd.DataFrame:
     if not file_path.exists():
         raise FileNotFoundError(f"Required GTFS file not found: {file_path}")
     
-    return pd.read_csv(file_path)
+    return pd.read_csv(
+        file_path,
+        dtype=GTFS_COLUMN_TYPES,
+        keep_default_na=False,
+        na_values=[""],
+    )
 
 def clean_column_names(df: pd.DataFrame) -> pd.DataFrame:
     """

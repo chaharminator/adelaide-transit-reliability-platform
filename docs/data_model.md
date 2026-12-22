@@ -77,7 +77,11 @@ Schedule arrival and departure times remain text, including times beyond 24:00:0
 
 The validation runner checks that all five tables have rows, realtime coordinates are present and within bounds, speeds are nonnegative, static relationships have no orphans, and realtime observation keys have no duplicates (13 checks total).
 
-It does not yet verify freshness, missing realtime keys, static coordinate ranges, service calendars, or schema migration state. pandas currently infers identifier types, which can strip leading zeros. Optional realtime speed/bearing fields need presence-aware parsing. These issues are tracked in the [roadmap](project_status.md).
+It does not yet verify freshness, missing realtime keys, static coordinate ranges, service calendars, or schema migration state.
+
+Task 111 defines explicit CSV identifier types, preserves literal `NA`/`NULL` text, and converts missing values for database loading; see [task 111 details](milestone111.md).
+
+Optional realtime speed/bearing fields still need presence-aware protobuf parsing. Remaining gaps are tracked in the [roadmap](project_status.md).
 
 ## Planned extensions
 

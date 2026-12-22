@@ -4,6 +4,9 @@ import psycopg2
 from psycopg2.extras import execute_values
 import os
 from dotenv import load_dotenv
+from transit_pipeline.transformation.transform_gtfs_static import (
+    GTFS_COLUMN_TYPES,
+)
 
 load_dotenv()
 
@@ -30,9 +33,16 @@ def load_csv_to_table(connection, csv_file: Path, table_name: str, columns: list
     """
     Load a CSV file into a PostgreSQL table.
     """
-    df = pd.read_csv(csv_file)
+    df = pd.read_csv(
+        csv_file,
+        dtype=GTFS_COLUMN_TYPES,
+        keep_default_na=False,
+        na_values=[""],
+    )
 
     df = df[columns]
+    # Convert pandas missing values to Python None for SQL NULL.
+    df = df.astype(object).where(pd.notna(df), None)
 
     records = [tuple(row) for row in df.to_numpy()]
 
