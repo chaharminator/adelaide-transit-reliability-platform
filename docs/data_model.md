@@ -65,7 +65,7 @@ erDiagram
 
 `trips.route_id` references `routes`. `stop_times.trip_id` and `stop_times.stop_id` reference `trips` and `stops`. Realtime trip and route IDs are text fields without foreign keys; historical observations may refer to a different schedule snapshot after a static refresh.
 
-`vehicle_id` and `vehicle_timestamp` are required in the intended realtime DDL. The loader rejects missing observation keys and uses `ON CONFLICT (vehicle_id, vehicle_timestamp) DO NOTHING`. On 2026-12-21 the existing local table had only its primary-key constraint; the observation uniqueness constraint needs a migration before that loader can work.
+`vehicle_id` and `vehicle_timestamp` are required in the intended realtime DDL. The loader rejects missing observation keys and uses `ON CONFLICT (vehicle_id, vehicle_timestamp) DO NOTHING`. The baseline inspection on 2026-12-21 found only the primary-key constraint. Task 110 subsequently applied and verified the observation uniqueness constraint and required key columns without changing any of the 229 observations. Other existing databases must apply the [migration](migrations.md).
 
 ## Refresh and time semantics
 
