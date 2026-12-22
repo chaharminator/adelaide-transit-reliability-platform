@@ -20,7 +20,15 @@ DB_CONFIG = {
 
 
 SILVER_REALTIME_DIR = Path("data/silver/gtfs_realtime")
-
+REALTIME_TEXT_COLUMN_TYPES = {
+    "entity_id": "string",
+    "trip_id": "string",
+    "route_id": "string",
+    "vehicle_id": "string",
+    "vehicle_label": "string",
+    "vehicle_datetime": "string",
+    "ingestion_file": "string",
+}
 
 def get_connection():
     """
@@ -38,7 +46,12 @@ def load_vehicle_positions(connection) -> None:
     if not csv_file.exists():
         raise FileNotFoundError(f"Silver vehicle positions file not found: {csv_file}")
 
-    df = pd.read_csv(csv_file)
+    df = pd.read_csv(
+        csv_file,
+        dtype=REALTIME_TEXT_COLUMN_TYPES,
+        keep_default_na=False,
+        na_values=[""],
+    )
 
     columns = [
         "entity_id",

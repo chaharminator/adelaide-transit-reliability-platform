@@ -11,12 +11,12 @@ The original README includes cloud infrastructure, an API, orchestration, and pr
 | Area | Implemented | Verification / remaining work |
 | --- | --- | --- |
 | Static ingestion, extraction, transformation | Yes | Existing bronze/silver files; fresh download and full run pending |
-| Static PostgreSQL loading | Yes | Four populated tables; identifier/null handling needs correction |
+| Static PostgreSQL loading | Yes | Four populated tables; identifier/null handling implemented and tested in task 111 |
 | Vehicle-position ingestion and transformation | Yes | Parser fixture exercised; optional field handling is incorrect |
 | Realtime PostgreSQL loading | Implemented; task 110 schema blocker resolved | Constraint installed locally; actual loader rerun verified in an isolated test schema; fresh feed run pending |
 | Warehouse validation | Yes | All 13 existing checks pass on stored data |
 | Static and vehicle SQL analytics | Yes | Queries reviewed; result/report verification pending |
-| Automated tests and CI | Partial | Eight PostgreSQL integration tests added in task 110; broader tests and CI remain tasks 114–115 |
+| Automated tests and CI | Partial | 14 tests: six unit tests and eight PostgreSQL integration tests; broader coverage and CI remain tasks 114–115 |
 | Reproducible setup | Partial | Local environment works; dependencies unpinned, no package metadata or container setup |
 | Delay ingestion and reliability metrics | No | Trip updates, stop updates, calendars, and metric definitions required |
 | Dashboard/API | No | No serving or presentation layer found |
@@ -27,22 +27,24 @@ The original README includes cloud infrastructure, an API, orchestration, and pr
 
 Use the hundreds digit for the main milestone: `101` onward belongs to Milestone 1; `201` onward belongs to Milestone 2, and so on. IDs remain stable as work progresses. “Built” records existing implementation; final operational acceptance still requires the tests and fresh runs below. Fixes to existing components have their own IDs rather than erasing completed work.
 
-**Current position: Milestone 1, task 110 complete; task 111 is next. We have not reached Milestone 2 / 201.** See [migration instructions and execution evidence](migrations.md).
+**Current position: Milestone 1, task 111 implemented and tested;
+awaiting commit, pull request, and merge. Task 112 is next after
+merge.** See [task 111 details](milestone111.md).
 
 | ID | Deliverable | Status |
 | --- | --- | --- |
 | 101 | Repository structure, configuration template, and local data layers | Built |
 | 102 | Static GTFS download and ZIP extraction | Built |
-| 103 | Static transformation into four silver CSV tables | Built; identifier fixes tracked under 111 |
-| 104 | Static PostgreSQL schema and transactional loading | Built; populated warehouse verified; fixes under 111 |
+| 103 | Static transformation into four silver CSV tables | Built; identifier fixes implemented in task 111 |
+| 104 | Static PostgreSQL schema and transactional loading | Built; populated warehouse verified; identifier fixes implemented in task 111 |
 | 105 | Realtime vehicle-position download and raw protobuf storage | Built; current feed access pending 116 |
 | 106 | Realtime parsing and silver CSV output | Built; optional-field fixes tracked under 112 |
 | 107 | Static and vehicle-position analytics SQL | Built; fresh result verification pending 116 |
 | 108 | Warehouse validation runner | Verified: 13 existing checks pass |
 | 109 | Baseline assessment, roadmap, and documentation correction | Complete; DDL comma fixed and scratch-tested |
 | 110 | Preserve existing data while migrating realtime observation constraints; prove duplicate-safe loading | Complete: migration applied, 229 observations preserved, eight integration tests pass |
-| 111 | Preserve text IDs and correctly load nullable values | Next |
-| 112 | Correct optional realtime fields and explicit empty/invalid-feed handling | Todo |
+| 111 | Preserve text IDs and correctly load nullable values | Implemented; all 14 tests pass; awaiting commit and merge |
+| 112 | Correct optional realtime fields and explicit empty/invalid-feed handling | Next after task 111 merge |
 | 113 | Define and implement UTC storage, freshness rules, and historical/current SQL semantics | Todo |
 | 114 | Automated unit and PostgreSQL integration tests, including rollback and reruns | Todo; add focused tests alongside 110–113 |
 | 115 | Reproducible dependency/setup process and CI | Todo |
@@ -66,7 +68,7 @@ Use the hundreds digit for the main milestone: `101` onward belongs to Milestone
 
 Each completed task records its change, verification, and relevant documentation in Git. A main milestone closes only when its acceptance criteria below are met. Milestones 1–3 define the initial portfolio product; Milestone 4 is optional.
 
-## Evidence collected
+## Baseline assessment evidence (before tasks 110–111)
 
 - GitHub fetch succeeded; `main` matched `origin/main` (zero ahead/behind). Working tree was clean before this assessment.
 - Existing Python environment: Python 3.14.2. All five direct dependencies import, and `pip check` reports no broken requirements. This confirms the local installation, not a reproducible clean installation.
@@ -94,7 +96,7 @@ Each completed task records its change, verification, and relevant documentation
 Complete this before expanding the feature set.
 
 - [x] **110:** Add a migration that checks existing observation keys and adds `uq_vehicle_timestamp` without dropping the table. Define handling for duplicates/null keys before applying it; do not silently delete observations.
-- [ ] Preserve text identifiers and labels through every CSV read, including both loaders; normalize pandas missing values to SQL `NULL` and preserve nullable integer fields.
+- [x] Preserve text identifiers and labels through every CSV read, including both loaders; normalize pandas missing values to SQL `NULL` and preserve nullable integer fields.
 - [ ] Parse optional protobuf fields with field-presence checks; missing speed/bearing must remain null. Handle absent positions, timestamps, and empty feeds explicitly.
 - [ ] Define explicit UTC storage and source freshness rules; distinguish historical activity from current vehicle state in SQL results.
 - [ ] Add unit tests for identifier preservation, nullable values, omitted protobuf fields, and malformed/empty input.
@@ -138,4 +140,7 @@ Complete this before expanding the feature set.
 
 Use one small branch per deliverable, with a focused commit and recorded validation. Keep this checklist current as acceptance criteria are met. Update README/setup instructions and the data model in the same changes that alter behavior or schema. Record database migrations in version control; Git commits alone do not update an existing database. Push completed branches and keep CI green before merging.
 
-Task **110 is complete**: the realtime schema migration and PostgreSQL rerun tests are implemented and the local migration is applied. Next is **111: identifier/null handling**, followed by **112: protobuf parsing fixes**. Avoid running the existing destructive DDL scripts against the current warehouse.
+Task 110 is complete and merged. Task 111 is implemented and tested,
+awaiting commit, pull request, and merge. Next is task 112: optional
+protobuf fields and invalid/empty-feed handling. Avoid running the
+destructive DDL scripts against the existing warehouse.
